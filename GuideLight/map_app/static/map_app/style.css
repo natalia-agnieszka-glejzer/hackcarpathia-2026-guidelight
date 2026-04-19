@@ -1,0 +1,185 @@
+/* Zmienne kolorystyczne GuideLight */
+:root {
+    --bg-deep: #000814;
+    --panel-dark: #001D3D;
+    --panel-light: #003566;
+    --accent: #FFC300;
+    --accent-hover: #FFD60A;
+    --text-light: #ffffff;
+}
+
+body,
+html {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background-color: var(--bg-deep);
+    color: var(--text-light);
+    overflow: hidden;
+}
+
+#intro-screen {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    background-color: var(--bg-deep);
+    z-index: 9999;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    transition: opacity 1s ease-out;
+}
+
+.guidelight-logo {
+    font-size: 5rem;
+    font-weight: bold;
+    color: var(--bg-deep);
+    position: relative;
+    background: linear-gradient(90deg, var(--bg-deep) 0%, var(--accent) 50%, var(--bg-deep) 100%);
+    background-size: 200% auto;
+    color: transparent;
+    -webkit-background-clip: text;
+    background-clip: text;
+    animation: flashlight-sweep 3s ease-in-out forwards;
+}
+
+@keyframes flashlight-sweep {
+    0% {
+        background-position: 200% center;
+    }
+
+    100% {
+        background-position: -200% center;
+    }
+}
+
+#app-container {
+    display: flex;
+    width: 100%;
+    height: 100%;
+}
+
+#sidebar {
+    width: 350px;
+    background-color: var(--panel-dark);
+    border-right: 2px solid var(--panel-light);
+    padding: 20px;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    z-index: 100;
+}
+
+#sidebar h2 {
+    color: var(--accent);
+    margin-top: 0;
+}
+
+.form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.form-group label {
+    font-size: 0.9rem;
+    color: #aaa;
+}
+
+.form-group input {
+    padding: 10px;
+    border: none;
+    border-radius: 5px;
+    background-color: var(--panel-light);
+    color: white;
+}
+
+.contact-list {
+    background-color: var(--bg-deep);
+    padding: 10px;
+    border-radius: 5px;
+}
+
+#map-container {
+    flex-grow: 1;
+    position: relative;
+}
+
+#map {
+    width: 100%;
+    height: 100%;
+}
+
+#hud-controls {
+    position: absolute;
+    bottom: 40px;
+    left: 50%;
+    transform: translateX(-50%);
+    background-color: rgba(0, 29, 61, 0.9);
+    padding: 20px;
+    border-radius: 15px;
+    border: 2px solid var(--accent);
+    z-index: 1000;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 15px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+    min-width: 300px;
+}
+
+.btn {
+    padding: 15px 30px;
+    font-size: 1.2rem;
+    font-weight: bold;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.2s;
+    width: 100%;
+}
+
+.btn-primary {
+    background-color: var(--accent);
+    color: var(--bg-deep);
+}
+
+.btn-primary:hover {
+    background-color: var(--accent-hover);
+    transform: scale(1.05);
+}
+
+.btn-success {
+    background-color: #28a745;
+    color: white;
+}
+
+.btn-warning {
+    background-color: #ff8c00;
+    color: white;
+}
+
+#timer {
+    font-size: 2.5rem;
+    font-weight: bold;
+    color: var(--accent);
+    display: none;
+    font-family: monospace;
+}
+
+.action-buttons {
+    display: none;
+    width: 100%;
+    gap: 10px;
+}
+
+.action-buttons .btn {
+    flex: 1;
+    font-size: 1rem;
+    padding: 10px;
+}

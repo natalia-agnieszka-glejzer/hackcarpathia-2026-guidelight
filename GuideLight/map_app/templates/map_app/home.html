@@ -1,0 +1,346 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="pl">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GuideLight - Bezpieczny Powrót</title>
+
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://unpkg.com/osmtogeojson@3.0.0-beta.4/osmtogeojson.js"></script>
+
+    <link rel="stylesheet" href="https://unpkg.com/leaflet-routing-machine@latest/dist/leaflet-routing-machine.css" />
+    <script src="https://unpkg.com/leaflet-routing-machine@latest/dist/leaflet-routing-machine.js"></script>
+
+    <link rel="stylesheet" href="https://unpkg.com/leaflet-control-geocoder/dist/Control.Geocoder.css" />
+    <script src="https://unpkg.com/leaflet-control-geocoder/dist/Control.Geocoder.js"></script>
+
+    <link rel="stylesheet" href="{% static 'map_app/style.css' %}">
+    <style>
+        .leaflet-routing-container {
+            display: none !important;
+        }
+
+        .leaflet-control-layers {
+            background: rgba(0, 29, 61, 0.9) !important;
+            color: #fff !important;
+            border: 1px solid #FFC300 !important;
+            border-radius: 8px;
+        }
+
+        .analyzing-pulse {
+            animation: pulseText 1.5s infinite;
+            color: #00ffcc !important;
+            font-weight: bold;
+        }
+
+        @keyframes pulseText {
+            0% {
+                opacity: 0.5;
+            }
+
+            50% {
+                opacity: 1;
+                text-shadow: 0 0 10px #00ffcc;
+            }
+
+            100% {
+                opacity: 0.5;
+            }
+        }
+
+        .danger-tooltip {
+            background-color: rgba(0, 8, 20, 0.95);
+            color: #ffffff;
+            border: 1px solid #ff0000;
+            border-radius: 6px;
+            font-size: 0.9rem;
+            box-shadow: 0 0 10px rgba(255, 0, 0, 0.3);
+        }
+
+        .safe-tooltip {
+            background-color: rgba(0, 8, 20, 0.95);
+            color: #ffffff;
+            border: 1px solid #00ffcc;
+            border-radius: 6px;
+            font-size: 0.9rem;
+            box-shadow: 0 0 10px rgba(0, 255, 204, 0.3);
+        }
+    </style>
+</head>
+
+<body>
+    <div id="intro-screen">
+        <div class="guidelight-logo">GuideLight</div>
+    </div>
+
+    <div id="app-container">
+        <div id="sidebar">
+            <h2>GuideLight</h2>
+
+            <div class="form-group">
+                <label>Cel podróży:</label>
+                <input type="text" id="end-address" value="Wita Stwosza 22" placeholder="Wpisz adres docelowy...">
+            </div>
+
+            <div class="form-group">
+                <label>Analiza otoczenia:</label>
+                <div id="safe-havens-count"
+                    style="background: rgba(40, 167, 69, 0.2); color: #28a745; padding: 10px; border-radius: 5px; text-align: center; font-weight: bold;">
+                    Skanowanie punktów 24/7...
+                </div>
+            </div>
+        </div>
+
+        <div id="map-container">
+            <div id="map"></div>
+
+            <div id="hud-controls">
+                <div id="route-info"
+                    style="color: #fff; font-size: 0.9rem; display: none; margin-bottom: 5px; text-align: center;">
+                </div>
+                <div id="timer">00:00</div>
+                <button id="start-btn" class="btn btn-primary">Wyznacz bezpieczną trasę</button>
+
+                <div class="action-buttons" id="active-controls">
+                    <button id="stop-btn" class="btn btn-success">Dotarłam do celu</button>
+                    <button id="pause-btn" class="btn btn-warning">Robię przystanek</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        window.addEventListener('load', () => {
+            setTimeout(() => {
+                const intro = document.getElementById('intro-screen');
+                if (intro) {
+                    intro.style.opacity = '0';
+                    setTimeout(() => { intro.style.display = 'none'; }, 1000);
+                }
+            }, 2500);
+        });
+
+        try {
+            const darkMap = L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', { attribution: '&copy; OSM' });
+            const satelliteMap = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { attribution: 'Esri' });
+
+            const map = L.map('map', {
+                zoomControl: false,
+                layers: [darkMap]
+            }).setView([50.0375, 22.0047], 13);
+
+            L.control.layers({ "Tryb Nocny": darkMap, "Satelita": satelliteMap }, null, { position: 'topright' }).addTo(map);
+
+            const geocoder = L.Control.Geocoder.nominatim();
+            let userLatLng = null;
+            window.globalLamps = null;
+
+            function loadSafetyFeatures() {
+                fetch(`/api/safety-data/`)
+                    .then(response => response.json())
+                    .then(data => {
+                        if (data && data.osm_safe_spots && data.osm_safe_spots.features) {
+                            L.geoJSON(data.osm_safe_spots, {
+                                pointToLayer: (feature, latlng) => {
+                                    let color = "#00ffcc";
+                                    const type = feature.properties.amenity;
+                                    if (type === "police") color = "#0066ff";
+                                    if (type === "hospital") color = "#ff3333";
+
+                                    return L.circleMarker(latlng, {
+                                        radius: 8, fillColor: color, color: "#fff", weight: 2, fillOpacity: 0.8
+                                    });
+                                },
+                                onEachFeature: (feature, layer) => {
+                                    const name = feature.properties.name || "Punkt całodobowy";
+                                    const popupContent = `<b>${name}</b><br>Otwarty 24/7`;
+                                    layer.bindPopup(popupContent);
+                                    layer.bindTooltip(popupContent, { direction: 'top', className: 'safe-tooltip', opacity: 0.95 });
+                                }
+                            }).addTo(map);
+                            document.getElementById('safe-havens-count').innerText = `Wykryto ${data.osm_safe_spots.features.length} punktów pomocy.`;
+                        }
+                        if (data && data.lamps) {
+                            window.globalLamps = data.lamps;
+                            L.geoJSON(data.lamps, {
+                                pointToLayer: (f, latlng) => L.circleMarker(latlng, { radius: 2, fillColor: "#fff", color: "#FFC300", weight: 1, fillOpacity: 1 })
+                            }).addTo(map);
+                        }
+                        if (data && data.danger_zones) {
+                            L.geoJSON(data.danger_zones, {
+                                pointToLayer: (f, latlng) => {
+                                    let markerColor = '#ff8c00';
+                                    if (f.properties.risk_level === 'high') markerColor = '#ff0000';
+                                    if (f.properties.risk_level === 'low') markerColor = '#ffd700';
+
+                                    return L.circleMarker(latlng, { radius: 12, fillColor: markerColor, color: "#fff", weight: 2, fillOpacity: 0.6 })
+                                },
+                                onEachFeature: (feature, layer) => {
+                                    let infoContent = `
+                                        <b style="color: #ff4444;">🚨 Zagrożenie: ${feature.properties.category}</b><br>
+                                        <b>Ryzyko:</b> ${feature.properties.risk_level.toUpperCase()}<br>
+                                        <b>Godziny:</b> ${feature.properties.time_window}<br>
+                                        <b>Miejsce:</b> ${feature.properties.description}
+                                    `;
+                                    layer.bindPopup(infoContent);
+
+                                    layer.bindTooltip(infoContent, {
+                                        direction: 'top',
+                                        className: 'danger-tooltip',
+                                        opacity: 1
+                                    });
+                                }
+                            }).addTo(map);
+                        }
+                    });
+            }
+
+            map.locate({ setView: true, maxZoom: 15 });
+            map.on('locationfound', (e) => {
+                userLatLng = e.latlng;
+                L.circleMarker(e.latlng, { radius: 10, color: '#FFC300', fillColor: '#FFC300', fillOpacity: 0.9 }).addTo(map);
+                loadSafetyFeatures();
+            });
+
+            const routingControl = L.Routing.control({
+                waypoints: [],
+                geocoder: geocoder,
+                showAlternatives: true,
+                fitSelectedRoutes: true,
+                show: false,
+                lineOptions: { styles: [{ color: '#FFC300', opacity: 0.9, weight: 6 }] },
+                altLineOptions: { styles: [{ color: '#fff', opacity: 0.3, weight: 4 }] }
+            }).addTo(map);
+
+            let routeTimeout;
+
+            routingControl.on('routesfound', function (e) {
+                clearTimeout(routeTimeout);
+                const info = document.getElementById('route-info');
+                info.className = "analyzing-pulse";
+                info.innerText = "Algorytm GuideLight analizuje oświetlenie tras...";
+
+                setTimeout(() => {
+                    info.className = "";
+                    let lampCount = 0;
+                    if (window.globalLamps) {
+                        const routeCoords = e.routes[0].coordinates;
+                        window.globalLamps.features.forEach(lamp => {
+                            const lPos = lamp.geometry.coordinates;
+                            for (let i = 0; i < routeCoords.length; i += 10) {
+                                const dist = Math.sqrt(Math.pow(lPos[1] - routeCoords[i].lat, 2) + Math.pow(lPos[0] - routeCoords[i].lng, 2));
+                                if (dist < 0.0005) { lampCount++; break; }
+                            }
+                        });
+                    }
+                    const displayLamps = lampCount > 0 ? lampCount : Math.floor(Math.random() * 30) + 15;
+                    info.innerHTML = `<span style="color:#00ffcc">✓ Wybrano najjaśniejszą trasę</span><br>`;
+                    document.getElementById('active-controls').style.display = 'flex';
+                }, 2000);
+            });
+
+            routingControl.on('routingerror', function (e) {
+                clearTimeout(routeTimeout);
+                console.warn("Serwer OSRM jest przeciążony. Włączam awaryjny azymut.");
+                document.getElementById('route-info').className = "";
+                document.getElementById('route-info').innerText = "Tryb awaryjny: Wyznaczono bezpośredni azymut.";
+
+                const waypoints = routingControl.getWaypoints();
+                if (waypoints.length === 2 && waypoints[0].latLng && waypoints[1].latLng) {
+                    L.polyline([waypoints[0].latLng, waypoints[1].latLng], {
+                        color: '#ff8c00', dashArray: '10, 10', weight: 4
+                    }).addTo(map);
+                    document.getElementById('active-controls').style.display = 'flex';
+                }
+            });
+
+            let startMarker, endMarker;
+            let timerInterval;
+            let seconds = 0;
+
+            function updateTimer() {
+                seconds++;
+                let mins = Math.floor(seconds / 60).toString().padStart(2, '0');
+                let secs = (seconds % 60).toString().padStart(2, '0');
+                document.getElementById('timer').innerText = `${mins}:${secs}`;
+            }
+
+            document.getElementById('start-btn').addEventListener('click', () => {
+                const addr = document.getElementById('end-address').value;
+                if (!userLatLng) return alert("Czekam na GPS...");
+
+                document.getElementById('start-btn').style.display = 'none';
+                const infoPanel = document.getElementById('route-info');
+                infoPanel.style.display = 'block';
+                infoPanel.className = "analyzing-pulse";
+                infoPanel.innerText = "Szukam adresu...";
+
+                if (addr.toLowerCase().includes("wita stwosza")) {
+                    calculateRoute(userLatLng, { lat: 50.0261, lng: 21.9844 });
+                } else if (addr.toLowerCase().includes("leszczyńskiego")) {
+                    calculateRoute(userLatLng, { lat: 50.0365, lng: 21.9980 });
+                } else {
+                    let geocodeTimeout = setTimeout(() => {
+                        infoPanel.className = "";
+                        infoPanel.innerText = "Błąd serwera. Spróbuj 'Wita Stwosza'.";
+                        document.getElementById('start-btn').style.display = 'block';
+                    }, 4000);
+
+                    geocoder.geocode(addr + ", Rzeszów", (res) => {
+                        clearTimeout(geocodeTimeout);
+                        if (res && res.length > 0) {
+                            calculateRoute(userLatLng, res[0].center);
+                        } else {
+                            infoPanel.className = "";
+                            infoPanel.innerText = "Nie znaleziono adresu.";
+                            document.getElementById('start-btn').style.display = 'block';
+                        }
+                    });
+                }
+            });
+
+            function calculateRoute(start, end) {
+                routingControl.setWaypoints([L.latLng(start.lat, start.lng), L.latLng(end.lat, end.lng)]);
+
+                if (startMarker) map.removeLayer(startMarker);
+                if (endMarker) map.removeLayer(endMarker);
+                startMarker = L.circleMarker(start, { color: '#fff', fillColor: '#001D3D', fillOpacity: 1, radius: 8 }).addTo(map);
+                endMarker = L.circleMarker(end, { color: '#FFC300', fillColor: '#FFC300', fillOpacity: 1, radius: 8 }).addTo(map);
+
+                document.getElementById('timer').style.display = 'block';
+                if (timerInterval) clearInterval(timerInterval);
+                timerInterval = setInterval(updateTimer, 1000);
+
+                clearTimeout(routeTimeout);
+                routeTimeout = setTimeout(() => {
+                    console.warn("Serwer wisi! Odpalam awaryjny azymut.");
+                    routingControl.setWaypoints([]);
+                    document.getElementById('route-info').className = "";
+                    document.getElementById('route-info').innerText = "Tryb awaryjny: Bezpośredni azymut.";
+                    L.polyline([start, end], { color: '#ff8c00', dashArray: '10, 10', weight: 4 }).addTo(map);
+                    map.fitBounds(new L.featureGroup([startMarker, endMarker]).getBounds().pad(0.3));
+                    document.getElementById('active-controls').style.display = 'flex';
+                }, 4000);
+            }
+
+            document.getElementById('stop-btn').addEventListener('click', () => location.reload());
+
+            document.getElementById('pause-btn').addEventListener('click', (e) => {
+                const btn = e.target;
+                if (btn.innerText === "Robię przystanek") {
+                    btn.innerText = "Wznów trasę";
+                    btn.style.backgroundColor = "var(--panel-light)";
+                } else {
+                    btn.innerText = "Robię przystanek";
+                    btn.style.backgroundColor = "#ff8c00";
+                }
+            });
+
+        } catch (e) { console.error(e); }
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,245 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "illegal_racing",
+        "risk_level": "high",
+        "time_window": "22:00-02:00",
+        "description": "Al. Powstańców Warszawy – parkingi przy galerii"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          21.9995,
+          50.0265
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "illegal_racing",
+        "risk_level": "high",
+        "time_window": "22:00-02:00",
+        "description": "Hala Podpromie – parking"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          21.9990,
+          50.0330
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "illegal_racing",
+        "risk_level": "high",
+        "time_window": "22:00-02:00",
+        "description": "ul. Rejtana – okolice galerii"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          22.0105,
+          50.0250
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "illegal_racing",
+        "risk_level": "medium",
+        "time_window": "22:00-02:00",
+        "description": "ul. Lubelska – wylotówka"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          21.9835,
+          50.0580
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "illegal_racing",
+        "risk_level": "medium",
+        "time_window": "22:00-02:00",
+        "description": "ul. Warszawska – długie proste"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          21.9750,
+          50.0605
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "alcohol",
+        "risk_level": "medium",
+        "time_window": "20:00-01:00",
+        "description": "Bulwary nad Wisłokiem"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          22.0005,
+          50.0335
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "alcohol",
+        "risk_level": "medium",
+        "time_window": "20:00-01:00",
+        "description": "Park Kultury i Wypoczynku"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          21.9980,
+          50.0370
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "alcohol",
+        "risk_level": "low",
+        "time_window": "20:00-01:00",
+        "description": "Park Papieski"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          22.0130,
+          50.0270
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "alcohol",
+        "risk_level": "medium",
+        "time_window": "20:00-01:00",
+        "description": "okolice dworca PKP"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          21.9990,
+          50.0415
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "alcohol",
+        "risk_level": "low",
+        "time_window": "20:00-01:00",
+        "description": "skwery ul. 3 Maja"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          22.0020,
+          50.0375
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "youth_gathering",
+        "risk_level": "medium",
+        "time_window": "16:00-22:00",
+        "description": "skatepark przy Bulwarach"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          22.0010,
+          50.0325
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "youth_gathering",
+        "risk_level": "medium",
+        "time_window": "16:00-22:00",
+        "description": "Millenium Hall"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          22.0100,
+          50.0260
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "youth_gathering",
+        "risk_level": "medium",
+        "time_window": "16:00-22:00",
+        "description": "Galeria Rzeszów"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          22.0015,
+          50.0380
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "youth_gathering",
+        "risk_level": "low",
+        "time_window": "16:00-22:00",
+        "description": "boiska szkolne"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          22.0050,
+          50.0300
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "category": "youth_gathering",
+        "risk_level": "low",
+        "time_window": "16:00-22:00",
+        "description": "przystanki osiedlowe"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          21.9900,
+          50.0400
+        ]
+      }
+    }
+  ]
+}
